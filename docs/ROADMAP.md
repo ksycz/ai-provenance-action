@@ -1012,6 +1012,8 @@ A `release.yml` workflow triggered by a `vX.Y.Z` tag: verifies `dist/` is curren
 4. the GitHub release, with notes from the `CHANGELOG.md` section
 5. the moving major tag.
 
+Immutable releases are on for this repository: the tag and assets of each release published from now on cannot be changed (`v1.0.0` was published before the setting and is not immutable).
+
 The release decisions (version, pre-release, major tag, notes) live in `scripts/release.ts`, run with Node 24 type stripping and covered by unit tests. The report's `action.version` now comes from `package.json`, and `action.commitSha` is filled in when a workflow pins the Action by SHA. `v1.0.0` was released on 2026-11-09 ([run](https://github.com/ksycz/ai-provenance-action/actions/runs/42592781500)): `v1` and `v1.0.0` both point to `ef4ec03`, and the release notes are the changelog section.
 
 **Architectural decisions:** The order "test, check `dist/`, check version, then release" is itself tested (P7-M3-02). The tag reaches scripts only through `env:` (P7-M2-02). Pre-releases never move the major tag (P7-M3-03).
