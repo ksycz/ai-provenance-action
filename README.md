@@ -46,11 +46,13 @@ jobs:
   provenance:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: ksycz/ai-provenance-action@v1
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: ksycz/ai-provenance-action@ef4ec03304e53edc512f889ac4a996f93f3c6680 # v1.0.0
         with:
           pr-comment: "true"
 ```
+
+This pins the Action to the commit of `v1.0.0`. For convenience you can write `uses: ksycz/ai-provenance-action@v1` instead. The trade-off: a commit SHA can never change, while `v1` moves to each new `v1.x` release, so you get fixes without editing the workflow but also run code you have not reviewed.
 
 `labeled` and `pull_request_review` re-run the check when someone adds the `ai-reviewed` label or approves, because gates are evaluated when the workflow runs.
 
@@ -133,7 +135,7 @@ The report can serve as evidence that **supports** controls in these standards. 
 
 ## Project status
 
-`v1.0.0` is [released](https://github.com/ksycz/ai-provenance-action/releases/tag/v1.0.0): use `ksycz/ai-provenance-action@v1` to get every `v1.x` update, or pin a commit SHA for full control. Phases 0–7 of the [roadmap](./docs/ROADMAP.md) are complete, and the Action is tested on this repository's own pull requests ([docs/scenarios.md](./docs/scenarios.md)). Changes are listed in the [CHANGELOG](./CHANGELOG.md).
+`v1.0.0` is [released](https://github.com/ksycz/ai-provenance-action/releases/tag/v1.0.0): pin `ksycz/ai-provenance-action@ef4ec03304e53edc512f889ac4a996f93f3c6680 # v1.0.0` for code that cannot change, or use `ksycz/ai-provenance-action@v1` to get every `v1.x` update. Phases 0–7 of the [roadmap](./docs/ROADMAP.md) are complete, and the Action is tested on this repository's own pull requests ([docs/scenarios.md](./docs/scenarios.md)). Changes are listed in the [CHANGELOG](./CHANGELOG.md).
 
 ## Development
 
