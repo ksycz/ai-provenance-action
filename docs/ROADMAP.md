@@ -797,6 +797,9 @@ Wire everything in `main.ts`: set outputs, write the job summary, write the JSON
 | P5-M3-08 | A `mutation-report` inside the workspace is read and the mutation gate scores the AI-touched files |
 | P5-M3-09 | `report-retention-days` is passed to the artifact upload; when empty, no retention is passed and the repository default applies |
 | P5-M3-10 | A `report-retention-days` that is not a whole number from 1 to 400 is rejected before any API call |
+| P5-M3-11 | A `report-path` through a symlinked folder that points outside the workspace is refused, including a nested missing path, and nothing is written outside |
+| P5-M3-12 | A `report-path` that is a symlinked file pointing outside is refused, whether or not its target exists |
+| P5-M3-13 | A new `report-path` in a normal subfolder, existing or not, is written and uploaded |
 
 ### Acceptance criteria
 
@@ -815,7 +818,7 @@ Wire everything in `main.ts`: set outputs, write the job summary, write the JSON
 
 **Deviations:** The README had no inputs and outputs tables yet, so they were added here and checked against `action.yml` (P5-M3-07). P5-M3-08 was written after the code; breaking the file read, or not passing the report to the gates, both made it fail. Rollup needed `@rollup/plugin-json` (the schemas are imported as JSON) and `inlineDynamicImports`. The bundle grew from 1.1 MB to 6.6 MB, mostly the Azure storage SDK behind `@actions/artifact`. The optional `kerberos` module stays external: it is loaded lazily, only for Negotiate proxy authentication. The built `dist/index.js` was smoke-run with a fake runner environment: on a `push` event it fails cleanly and writes the summary. Later, P5-M3-04 was found to fail on macOS, where the temp directory sits under the `/var` → `/private/var` symlink; it now compares against the real workspace path, which `run()` uses on purpose.
 
-**Tests implemented:** P5-M3-01 … P5-M3-10 in `test/P5-M3.run.test.ts`.
+**Tests implemented:** P5-M3-01 … P5-M3-13 in `test/P5-M3.run.test.ts`.
 
 ## P5-M4 — Sticky PR comment and fork PRs
 
