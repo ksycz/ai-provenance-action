@@ -1,5 +1,5 @@
-import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, relative, resolve } from "node:path";
+import { lstat, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { buildReport, serializeReport, type Report } from "../core/build-report.js";
 import { evaluatePolicy, type MutationReportInput } from "../core/evaluate-policy.js";
 import { approvalsGate, requiredLabelGate } from "../core/label-approval-gates.js";
@@ -62,6 +62,40 @@ function isInside(root: string, path: string): boolean {
 }
 
 /**
+ * For a path that does not exist yet: resolves the nearest existing ancestor with
+ * `realpath` and joins the missing segments to it, so a symlinked folder on the way
+ * is followed. Returns undefined when a missing segment is a dangling symlink, which
+ * a write would follow to wherever it points.
+ */
+async function resolveMissing(target: string): Promise<string | undefined> {
+  const missing: string[] = [];
+  let current = target;
+  for (;;) {
+    try {
+      return join(await realpath(current), ...missing);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+        throw error;
+      }
+    }
+    try {
+      await lstat(current);
+      return undefined; // exists but cannot be resolved: a dangling symlink
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+        throw error;
+      }
+    }
+    const parent = dirname(current);
+    if (parent === current) {
+      return undefined;
+    }
+    missing.unshift(basename(current));
+    current = parent;
+  }
+}
+
+/**
  * Resolves a user-supplied path against the workspace and refuses anything that ends
  * up outside it, including through `..`, an absolute path or a symlink.
  */
@@ -86,7 +120,11 @@ async function workspacePath(
     return real;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT" && !mustExist) {
-      return target;
+      const resolved = await resolveMissing(target);
+      if (resolved === undefined || !isInside(root, resolved)) {
+        throw refuse();
+      }
+      return resolved;
     }
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       return undefined;

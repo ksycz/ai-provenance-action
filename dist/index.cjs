@@ -239707,6 +239707,41 @@ function isInside(root, path) {
     return rel !== "" && !rel.startsWith("..") && !node_path.isAbsolute(rel);
 }
 /**
+ * For a path that does not exist yet: resolves the nearest existing ancestor with
+ * `realpath` and joins the missing segments to it, so a symlinked folder on the way
+ * is followed. Returns undefined when a missing segment is a dangling symlink, which
+ * a write would follow to wherever it points.
+ */
+async function resolveMissing(target) {
+    const missing = [];
+    let current = target;
+    for (;;) {
+        try {
+            return node_path.join(await promises$1.realpath(current), ...missing);
+        }
+        catch (error) {
+            if (error.code !== "ENOENT") {
+                throw error;
+            }
+        }
+        try {
+            await promises$1.lstat(current);
+            return undefined; // exists but cannot be resolved: a dangling symlink
+        }
+        catch (error) {
+            if (error.code !== "ENOENT") {
+                throw error;
+            }
+        }
+        const parent = node_path.dirname(current);
+        if (parent === current) {
+            return undefined;
+        }
+        missing.unshift(node_path.basename(current));
+        current = parent;
+    }
+}
+/**
  * Resolves a user-supplied path against the workspace and refuses anything that ends
  * up outside it, including through `..`, an absolute path or a symlink.
  */
@@ -239726,7 +239761,11 @@ async function workspacePath(workspace, input, name, mustExist) {
     }
     catch (error) {
         if (error.code === "ENOENT" && !mustExist) {
-            return target;
+            const resolved = await resolveMissing(target);
+            if (resolved === undefined || !isInside(root, resolved)) {
+                throw refuse();
+            }
+            return resolved;
         }
         if (error.code === "ENOENT") {
             return undefined;
