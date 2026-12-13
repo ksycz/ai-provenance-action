@@ -103,9 +103,15 @@ The Action produces **evidence that supports an audit**. It does not certify com
 
 **Threat.** The `mutation-report` and `report-path` inputs are paths. A crafted value such as `../../etc/passwd`, an absolute path or a symlink could make the Action read or write outside the workspace.
 
-**What the Action does.** Both paths are resolved against `GITHUB_WORKSPACE` with `realpath`, and anything outside it fails the step before any API call. Test: P5-M3-06.
+**What the Action does.**
 
-**What is left for the team.** Set these inputs in the workflow file, not from PR-controlled values.
+- Both paths are resolved against `GITHUB_WORKSPACE` with `realpath`, and anything outside it fails the step before any API call. Test: P5-M3-06.
+- A `report-path` that does not exist yet is resolved through its nearest existing folder, so a symlinked folder on the way that points outside is refused, and so is a symlinked file, even one whose target does not exist yet. Nothing is written outside the workspace. Tests: P5-M3-11, P5-M3-12, P5-M3-13.
+
+**What is left for the team.**
+
+- Set these inputs in the workflow file, not from PR-controlled values.
+- The check and the write are separate steps. A process running in the same job could swap a folder for a symlink between them. Do not run untrusted steps in the same job before this Action.
 
 ## Script injection in workflows that use the outputs
 
