@@ -5,6 +5,7 @@ import {
   symlinkSync,
   writeFileSync,
   mkdirSync,
+  realpathSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -123,11 +124,14 @@ describe("P5-M3 outputs, job summary and artifact", () => {
 
     await run(deps);
 
+    // run() resolves the workspace with realpath (for its path-traversal check), and on
+    // macOS os.tmpdir() sits under the /var -> /private/var symlink, so compare real paths.
+    const realWorkspace = realpathSync(workspace);
     expect(rec.uploads).toEqual([
       {
         name: "ai-provenance-42-3",
-        files: [join(workspace, "ai-provenance-report.json")],
-        root: workspace,
+        files: [join(realWorkspace, "ai-provenance-report.json")],
+        root: realWorkspace,
       },
     ]);
   });
