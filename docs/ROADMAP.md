@@ -815,7 +815,7 @@ Wire everything in `main.ts`: set outputs, write the job summary, write the JSON
 
 **Deviations:** The README had no inputs and outputs tables yet, so they were added here and checked against `action.yml` (P5-M3-07). P5-M3-08 was written after the code; breaking the file read, or not passing the report to the gates, both made it fail. Rollup needed `@rollup/plugin-json` (the schemas are imported as JSON) and `inlineDynamicImports`. The bundle grew from 1.1 MB to 6.6 MB, mostly the Azure storage SDK behind `@actions/artifact`. The optional `kerberos` module stays external: it is loaded lazily, only for Negotiate proxy authentication. The built `dist/index.js` was smoke-run with a fake runner environment: on a `push` event it fails cleanly and writes the summary.
 
-**Tests implemented:** P5-M3-01 … P5-M3-08 in `test/P5-M3.run.test.ts`.
+**Tests implemented:** P5-M3-01 … P5-M3-10 in `test/P5-M3.run.test.ts`.
 
 ## P5-M4 — Sticky PR comment and fork PRs
 

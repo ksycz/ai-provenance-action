@@ -105,7 +105,7 @@ Every field is described in [docs/configuration.md](./docs/configuration.md), an
 | `report-retention-days` | _(empty)_                   | Days to keep the report artifact: a whole number from 1 to 400. Empty uses the repository's setting (see below). |
 | `pr-comment`            | `false`                     | Create or update one sticky PR comment. Needs `pull-requests: write`; skipped with a notice on fork PRs.         |
 
-GitHub keeps artifacts for 90 days by default. A public repository can set 1 to 90 days and a private one up to 400 ([GitHub docs](https://docs.github.com/en/organizations/managing-organization-settings/configuring-the-retention-period-for-github-actions-artifacts-and-logs-in-your-organization)). If `report-retention-days` is higher than the repository's limit, GitHub's artifact library uses the limit and logs a warning. If your audit period is longer than the retention, export the report to storage your team controls, for example from `report_path` in a later step.
+GitHub keeps artifacts for 90 days by default. A public repository can set 1 to 90 days and a private one up to 400 ([GitHub docs](https://docs.github.com/en/organizations/managing-organization-settings/configuring-the-retention-period-for-github-actions-artifacts-and-logs-in-your-organization)). The input can only shorten retention: if `report-retention-days` is higher than the repository's retention setting, GitHub's artifact library uses that setting and logs a warning. To keep reports longer, raise the setting first. If your audit period is longer than the retention, export the report to storage your team controls, for example from `report_path` in a later step.
 
 ## Outputs
 
