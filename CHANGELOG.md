@@ -4,6 +4,14 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- **`report-retention-days` input:** sets how many days the report artifact is kept, a whole number from 1 to 400. Left empty, the repository's retention setting applies, as before.
+
+### Changed
+
+- **Documentation:** the README table that maps the report to ISO/IEC 42001 and ISO/IEC 27001 controls is marked as an unverified mapping, not yet checked against the standards text. The README also notes that a report needed for longer than the artifact retention should be exported to storage your team controls.
+
 ## [1.0.0] - 2026-11-09
 
 First release.

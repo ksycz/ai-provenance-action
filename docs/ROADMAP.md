@@ -795,6 +795,8 @@ Wire everything in `main.ts`: set outputs, write the job summary, write the JSON
 | P5-M3-06 | A `mutation-report` path outside the workspace is rejected (path traversal guard) |
 | P5-M3-07 | `action.yml` inputs and outputs match the README tables (the acceptance criterion as a test) |
 | P5-M3-08 | A `mutation-report` inside the workspace is read and the mutation gate scores the AI-touched files |
+| P5-M3-09 | `report-retention-days` is passed to the artifact upload; when empty, no retention is passed and the repository default applies |
+| P5-M3-10 | A `report-retention-days` that is not a whole number from 1 to 400 is rejected before any API call |
 
 ### Acceptance criteria
 
