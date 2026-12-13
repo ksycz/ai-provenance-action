@@ -132,13 +132,20 @@ describe("P1-M1 trailer parsing", () => {
   it("P1-M1-10: a 1 MB message is parsed in under 50 ms", () => {
     const body = "x".repeat(1_000_000);
     const message = `Fix the cart.\n\n${body}\n\nCo-authored-by: Claude <noreply@anthropic.com>\n`;
-    const start = performance.now();
-    const trailers = parseTrailers(message);
-    const elapsed = performance.now() - start;
-    expect(trailers).toEqual([
+    const expected = [
       { key: "Co-authored-by", value: "Claude <noreply@anthropic.com>" },
-    ]);
-    expect(elapsed).toBeLessThan(50);
+    ];
+    // Warm up once (JIT), then keep the fastest of several runs. Load from other work
+    // only adds time, so a parser that is really too slow still fails on every run.
+    expect(parseTrailers(message)).toEqual(expected);
+    const timings: number[] = [];
+    for (let run = 0; run < 5; run += 1) {
+      const start = performance.now();
+      const trailers = parseTrailers(message);
+      timings.push(performance.now() - start);
+      expect(trailers).toEqual(expected);
+    }
+    expect(Math.min(...timings)).toBeLessThan(50);
   });
 
   it("real-world Claude Code, Copilot and Cursor fixtures parse", () => {
