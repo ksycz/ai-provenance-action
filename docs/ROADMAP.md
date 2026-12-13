@@ -795,6 +795,8 @@ Wire everything in `main.ts`: set outputs, write the job summary, write the JSON
 | P5-M3-06 | A `mutation-report` path outside the workspace is rejected (path traversal guard) |
 | P5-M3-07 | `action.yml` inputs and outputs match the README tables (the acceptance criterion as a test) |
 | P5-M3-08 | A `mutation-report` inside the workspace is read and the mutation gate scores the AI-touched files |
+| P5-M3-09 | `report-retention-days` is passed to the artifact upload; when empty, no retention is passed and the repository default applies |
+| P5-M3-10 | A `report-retention-days` that is not a whole number from 1 to 400 is rejected before any API call |
 
 ### Acceptance criteria
 
@@ -813,7 +815,7 @@ Wire everything in `main.ts`: set outputs, write the job summary, write the JSON
 
 **Deviations:** The README had no inputs and outputs tables yet, so they were added here and checked against `action.yml` (P5-M3-07). P5-M3-08 was written after the code; breaking the file read, or not passing the report to the gates, both made it fail. Rollup needed `@rollup/plugin-json` (the schemas are imported as JSON) and `inlineDynamicImports`. The bundle grew from 1.1 MB to 6.6 MB, mostly the Azure storage SDK behind `@actions/artifact`. The optional `kerberos` module stays external: it is loaded lazily, only for Negotiate proxy authentication. The built `dist/index.js` was smoke-run with a fake runner environment: on a `push` event it fails cleanly and writes the summary.
 
-**Tests implemented:** P5-M3-01 … P5-M3-08 in `test/P5-M3.run.test.ts`.
+**Tests implemented:** P5-M3-01 … P5-M3-10 in `test/P5-M3.run.test.ts`.
 
 ## P5-M4 — Sticky PR comment and fork PRs
 
@@ -945,7 +947,7 @@ An `e2e.yml` workflow runs `uses: ./` on this repo's own PRs, and a set of long-
 
 **Summary:** The README now opens with badges and three bullets on what the Action does, the end-to-end screenshots, a copy-paste quick start, a configuration example, the permissions, the inputs and outputs, "What this is not", and a table mapping the report to ISO/IEC 42001 and ISO/IEC 27001 controls, phrased as evidence that supports them. `action.yml` already had a description of at most 125 characters and branding.
 
-**Architectural decisions:** The link check is a Vitest test (`test/P7-M1.readme.test.ts`) that resolves every relative link, image and in-page anchor offline, so it runs with the rest of the suite and needs no network. External links are not checked, to keep CI deterministic. The standard controls in the mapping table were checked against public control lists: ISO/IEC 42001 A.9 and A.10; ISO/IEC 27001:2022 8.32, 8.29, 8.15 and 5.33. The coverage badge is a static badge for the enforced threshold, since the repository uses no coverage service.
+**Architectural decisions:** The link check is a Vitest test (`test/P7-M1.readme.test.ts`) that resolves every relative link, image and in-page anchor offline, so it runs with the rest of the suite and needs no network. External links are not checked, to keep CI deterministic. The standard controls in the mapping table were checked against public control lists: ISO/IEC 42001 A.9 and A.10; ISO/IEC 27001:2022 8.32, 8.29, 8.15 and 5.33. They have not been checked against the standards text itself, so the README marks the table as an unverified mapping. The coverage badge is a static badge for the enforced threshold, since the repository uses no coverage service.
 
 **Deviations:** P7-M1-01 is moved to P7-M3, because the quick start uses `@v1`. Added P7-M1-04 and P7-M1-05. Each link check was shown to fail on a broken file link, a broken anchor and a broken image.
 

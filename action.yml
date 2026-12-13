@@ -24,6 +24,10 @@ inputs:
     description: Upload the report as a workflow artifact
     default: "true"
     required: false
+  report-retention-days:
+    description: Days to keep the report artifact, a whole number from 1 to 400. Empty uses the repository's retention setting
+    required: false
+    default: ""
   pr-comment:
     description: Create or update a sticky pull request comment
     default: "false"

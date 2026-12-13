@@ -16,6 +16,7 @@ async function main(): Promise<void> {
       reportPath: core.getInput("report-path") || "ai-provenance-report.json",
       uploadArtifact: core.getBooleanInput("upload-artifact"),
       prComment: core.getBooleanInput("pr-comment"),
+      reportRetentionDays: core.getInput("report-retention-days"),
     },
     core: {
       setOutput: (name, value) => core.setOutput(name, value),
@@ -27,8 +28,13 @@ async function main(): Promise<void> {
         await core.summary.addRaw(markdown).write();
       },
     },
-    uploadArtifact: async (name, files, rootDirectory) => {
-      await new DefaultArtifactClient().uploadArtifact(name, files, rootDirectory);
+    uploadArtifact: async (name, files, rootDirectory, retentionDays) => {
+      await new DefaultArtifactClient().uploadArtifact(
+        name,
+        files,
+        rootDirectory,
+        retentionDays === undefined ? {} : { retentionDays },
+      );
     },
     client: github.getOctokit(core.getInput("github-token", { required: true })),
     context: {

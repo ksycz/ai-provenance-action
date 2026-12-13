@@ -227055,6 +227055,25 @@ const mutationScoreGate = {
     },
 };
 
+/** GitHub's upper limit for artifact retention; a public repository allows at most 90. */
+const MAX_RETENTION_DAYS = 400;
+/**
+ * Parse the `report-retention-days` input. Empty means "not set", so the
+ * repository's default retention applies. Anything else must be a whole number
+ * from 1 to 400.
+ */
+function parseRetentionDays(input) {
+    const value = input.trim();
+    if (value === "") {
+        return undefined;
+    }
+    const days = /^\d+$/.test(value) ? Number(value) : NaN;
+    if (!(days >= 1 && days <= MAX_RETENTION_DAYS)) {
+        throw new Error(`report-retention-days must be a whole number from 1 to ${MAX_RETENTION_DAYS} (got '${input}')`);
+    }
+    return days;
+}
+
 const COMMENT_MARKER = "<!-- ai-provenance-action -->";
 /** Leave headroom under GitHub's limit for anything the adapter appends. */
 const LENGTH_BUDGET = 60_000;
@@ -239823,7 +239842,9 @@ async function postComment(deps, report) {
 async function run(deps) {
     const { core, inputs, workspace } = deps;
     let report;
+    let retentionDays;
     try {
+        retentionDays = parseRetentionDays(inputs.reportRetentionDays);
         report = await produceReport(deps);
     }
     catch (error) {
@@ -239843,7 +239864,7 @@ async function run(deps) {
         await core.writeSummary(renderMarkdown(report, { variant: "summary" }));
         if (inputs.uploadArtifact) {
             const name = `ai-provenance-${report.pullRequest.number}-${report.run.runAttempt}`;
-            await deps.uploadArtifact(name, [reportFile], await promises$1.realpath(workspace));
+            await deps.uploadArtifact(name, [reportFile], await promises$1.realpath(workspace), retentionDays);
         }
         if (inputs.prComment) {
             await postComment(deps, report);
@@ -239875,6 +239896,7 @@ async function main() {
             reportPath: coreExports.getInput("report-path") || "ai-provenance-report.json",
             uploadArtifact: coreExports.getBooleanInput("upload-artifact"),
             prComment: coreExports.getBooleanInput("pr-comment"),
+            reportRetentionDays: coreExports.getInput("report-retention-days"),
         },
         core: {
             setOutput: (name, value) => coreExports.setOutput(name, value),
@@ -239886,8 +239908,8 @@ async function main() {
                 await coreExports.summary.addRaw(markdown).write();
             },
         },
-        uploadArtifact: async (name, files, rootDirectory) => {
-            await new artifactExports.DefaultArtifactClient().uploadArtifact(name, files, rootDirectory);
+        uploadArtifact: async (name, files, rootDirectory, retentionDays) => {
+            await new artifactExports.DefaultArtifactClient().uploadArtifact(name, files, rootDirectory, retentionDays === undefined ? {} : { retentionDays });
         },
         client: githubExports.getOctokit(coreExports.getInput("github-token", { required: true })),
         context: {

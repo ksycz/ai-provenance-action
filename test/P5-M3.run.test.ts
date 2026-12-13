@@ -168,6 +168,42 @@ describe("P5-M3 outputs, job summary and artifact", () => {
     expect(nock.pendingMocks()).toEqual([]); // rejected before any API call
   });
 
+  it("P5-M3-09: report-retention-days is passed to the upload; unset leaves the repository default", async () => {
+    serveNoConfig();
+    servePr({ ai: true });
+    const unset = setup();
+    await run(unset.deps);
+    expect(unset.rec.uploads).toHaveLength(1);
+    expect(unset.rec.uploads[0]!.retentionDays).toBeUndefined();
+
+    for (const [input, days] of [
+      ["1", 1],
+      ["30", 30],
+      ["400", 400],
+      [" 90 ", 90],
+    ] as const) {
+      serveNoConfig();
+      servePr({ ai: true });
+      const { deps, rec } = setup({ reportRetentionDays: input });
+      await run(deps);
+      expect(rec.failed, input).toEqual([]);
+      expect(rec.uploads[0]!.retentionDays, input).toBe(days);
+    }
+  });
+
+  it("P5-M3-10: a report-retention-days that is not a whole number from 1 to 400 is rejected", async () => {
+    for (const input of ["0", "401", "-1", "7.5", "1e2", "abc", "0x10", "30 days"]) {
+      const { deps, rec } = setup({ reportRetentionDays: input });
+      await run(deps);
+      expect(rec.failed, input).toEqual([
+        `report-retention-days must be a whole number from 1 to 400 (got '${input}')`,
+      ]);
+      expect(rec.summaries[0], input).toMatch(/^❌ \*\*AI provenance: error\*\*/);
+      expect(rec.uploads, input).toEqual([]);
+    }
+    expect(nock.pendingMocks()).toEqual([]); // rejected before any API call
+  });
+
   it("P5-M3-08: a mutation-report inside the workspace is read and scored on the AI files", async () => {
     mkdirSync(join(workspace, "reports"));
     writeFileSync(

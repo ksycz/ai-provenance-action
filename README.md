@@ -95,14 +95,17 @@ Every field is described in [docs/configuration.md](./docs/configuration.md), an
 
 ## Inputs
 
-| Input             | Default                     | Purpose                                                                                                  |
-| ----------------- | --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `github-token`    | `${{ github.token }}`       | Token for the GitHub REST API. Needs `contents: read` and `pull-requests: read`.                         |
-| `config-path`     | `.github/ai-provenance.yml` | Where the policy file lives. It is always read from the PR's base branch.                                |
-| `mutation-report` | _(empty)_                   | Path to a Stryker `mutation.json` written by an earlier step. Must be inside the workspace.              |
-| `report-path`     | `ai-provenance-report.json` | Where to write the JSON report, inside the workspace.                                                    |
-| `upload-artifact` | `true`                      | Upload the report as the artifact `ai-provenance-<pr>-<run_attempt>`.                                    |
-| `pr-comment`      | `false`                     | Create or update one sticky PR comment. Needs `pull-requests: write`; skipped with a notice on fork PRs. |
+| Input                   | Default                     | Purpose                                                                                                          |
+| ----------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `github-token`          | `${{ github.token }}`       | Token for the GitHub REST API. Needs `contents: read` and `pull-requests: read`.                                 |
+| `config-path`           | `.github/ai-provenance.yml` | Where the policy file lives. It is always read from the PR's base branch.                                        |
+| `mutation-report`       | _(empty)_                   | Path to a Stryker `mutation.json` written by an earlier step. Must be inside the workspace.                      |
+| `report-path`           | `ai-provenance-report.json` | Where to write the JSON report, inside the workspace.                                                            |
+| `upload-artifact`       | `true`                      | Upload the report as the artifact `ai-provenance-<pr>-<run_attempt>`.                                            |
+| `report-retention-days` | _(empty)_                   | Days to keep the report artifact: a whole number from 1 to 400. Empty uses the repository's setting (see below). |
+| `pr-comment`            | `false`                     | Create or update one sticky PR comment. Needs `pull-requests: write`; skipped with a notice on fork PRs.         |
+
+GitHub keeps artifacts for 90 days by default. A public repository can set 1 to 90 days and a private one up to 400 ([GitHub docs](https://docs.github.com/en/organizations/managing-organization-settings/configuring-the-retention-period-for-github-actions-artifacts-and-logs-in-your-organization)). The input can only shorten retention: if `report-retention-days` is higher than the repository's retention setting, GitHub's artifact library uses that setting and logs a warning. To keep reports longer, raise the setting first. If your audit period is longer than the retention, export the report to storage your team controls, for example from `report_path` in a later step.
 
 ## Outputs
 
@@ -123,6 +126,8 @@ The [threat model](./docs/threat-model.md) lists what the Action protects agains
 
 ## Evidence for audits
 
+**Unverified mapping.** The control numbers and names below have not been checked against the text of ISO/IEC 42001 or ISO/IEC 27001. Check them against the standards before you rely on them.
+
 The report can serve as evidence that **supports** controls in these standards. Whether a control is met is decided by your organization and its auditor, not by this Action.
 
 | Standard           | Control                                                     | What the Action contributes                                                                                   |
@@ -132,6 +137,8 @@ The report can serve as evidence that **supports** controls in these standards. 
 | ISO/IEC 27001:2022 | 8.32 Change management                                      | Each PR's AI-assisted changes, the gates applied and the verdict, tied to the PR and commit SHAs              |
 | ISO/IEC 27001:2022 | 8.29 Security testing in development and acceptance         | Mutation-score evidence for AI-touched code, read from your test jobs                                         |
 | ISO/IEC 27001:2022 | 8.15 Logging and 5.33 Protection of records                 | A versioned JSON report per run, with the SHA-256 of the policy that was applied, kept as a workflow artifact |
+
+A workflow artifact is deleted when its retention ends (see [`report-retention-days`](#inputs)). For an audit period longer than that, export the report to storage your team controls.
 
 ## Project status
 

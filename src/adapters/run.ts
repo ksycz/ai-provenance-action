@@ -5,6 +5,7 @@ import { evaluatePolicy, type MutationReportInput } from "../core/evaluate-polic
 import { approvalsGate, requiredLabelGate } from "../core/label-approval-gates.js";
 import { aggregateAiChanges, mapChanges } from "../core/map-changes.js";
 import { mutationScoreGate } from "../core/mutation-score-gate.js";
+import { parseRetentionDays } from "../core/retention-days.js";
 import { escapeMarkdown, renderMarkdown } from "../core/render-markdown.js";
 import { ACTION_NAME } from "../core/version.js";
 import {
@@ -23,6 +24,8 @@ export type ActionInputs = {
   reportPath: string;
   uploadArtifact: boolean;
   prComment: boolean;
+  /** Raw `report-retention-days` input; empty leaves the repository default. */
+  reportRetentionDays: string;
 };
 
 export type ActionDeps = {
@@ -39,6 +42,7 @@ export type ActionDeps = {
     name: string,
     files: string[],
     rootDirectory: string,
+    retentionDays: number | undefined,
   ) => Promise<void>;
   client: GitHubClient;
   context: EventContext & { workflow: string; runId: number; runAttempt: number };
@@ -224,7 +228,9 @@ async function postComment(deps: ActionDeps, report: Report): Promise<void> {
 export async function run(deps: ActionDeps): Promise<void> {
   const { core, inputs, workspace } = deps;
   let report: Report;
+  let retentionDays: number | undefined;
   try {
+    retentionDays = parseRetentionDays(inputs.reportRetentionDays);
     report = await produceReport(deps);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -254,7 +260,12 @@ export async function run(deps: ActionDeps): Promise<void> {
 
     if (inputs.uploadArtifact) {
       const name = `ai-provenance-${report.pullRequest.number}-${report.run.runAttempt}`;
-      await deps.uploadArtifact(name, [reportFile!], await realpath(workspace));
+      await deps.uploadArtifact(
+        name,
+        [reportFile!],
+        await realpath(workspace),
+        retentionDays,
+      );
     }
     if (inputs.prComment) {
       await postComment(deps, report);

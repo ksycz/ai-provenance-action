@@ -116,7 +116,7 @@ export type Recorder = {
   warnings: string[];
   notices: string[];
   summaries: string[];
-  uploads: { name: string; files: string[]; root: string }[];
+  uploads: { name: string; files: string[]; root: string; retentionDays?: number }[];
 };
 
 let workspace = "";
@@ -146,6 +146,7 @@ export function setup(
       reportPath: "ai-provenance-report.json",
       uploadArtifact: true,
       prComment: false,
+      reportRetentionDays: "",
       ...inputs,
     },
     core: {
@@ -166,8 +167,8 @@ export function setup(
         rec.summaries.push(markdown);
       },
     },
-    uploadArtifact: async (name, files, root) => {
-      rec.uploads.push({ name, files, root });
+    uploadArtifact: async (name, files, root, retentionDays) => {
+      rec.uploads.push({ name, files, root, retentionDays });
     },
     client: client(),
     context: {
