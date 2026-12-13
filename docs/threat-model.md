@@ -105,7 +105,7 @@ The Action produces **evidence that supports an audit**. It does not certify com
 
 **What the Action does.**
 
-- Both paths are resolved against `GITHUB_WORKSPACE` with `realpath`, and anything outside it fails the step before any API call. Test: P5-M3-06.
+- Both paths are resolved against `GITHUB_WORKSPACE` with `realpath`, and anything outside it fails the step: `mutation-report` before any API call, `report-path` before anything is written to disk. Test: P5-M3-06.
 - A `report-path` that does not exist yet is resolved through its nearest existing folder, so a symlinked folder on the way that points outside is refused, and so is a symlinked file, even one whose target does not exist yet. Nothing is written outside the workspace. Tests: P5-M3-11, P5-M3-12, P5-M3-13.
 
 **What is left for the team.**
