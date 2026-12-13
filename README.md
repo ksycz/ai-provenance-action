@@ -123,6 +123,8 @@ The [threat model](./docs/threat-model.md) lists what the Action protects agains
 
 ## Evidence for audits
 
+**Unverified mapping.** The control numbers and names below have not been checked against the text of ISO/IEC 42001 or ISO/IEC 27001. Check them against the standards before you rely on them.
+
 The report can serve as evidence that **supports** controls in these standards. Whether a control is met is decided by your organization and its auditor, not by this Action.
 
 | Standard           | Control                                                     | What the Action contributes                                                                                   |
