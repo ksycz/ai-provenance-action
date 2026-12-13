@@ -5,6 +5,8 @@ import {
   symlinkSync,
   writeFileSync,
   mkdirSync,
+  readdirSync,
+  realpathSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -249,5 +251,57 @@ policy:
 
     expect(rows("Inputs")).toEqual(Object.keys(action.inputs));
     expect(rows("Outputs")).toEqual(Object.keys(action.outputs));
+  });
+
+  it("P5-M3-11: a report-path through a symlinked folder that points outside is refused, and nothing is written outside", async () => {
+    const outside = mkdtempSync(join(realpathSync(tmpdir()), "provenance-outside-"));
+    symlinkSync(outside, join(workspace, "out"));
+
+    for (const path of ["out/report.json", "out/a/b/report.json"]) {
+      serveNoConfig();
+      servePr({ ai: true });
+      const { deps, rec } = setup({ reportPath: path });
+      await run(deps);
+      expect(rec.failed, path).toEqual([
+        `report-path must be a file inside the workspace (got '${path}')`,
+      ]);
+      expect(rec.uploads, path).toEqual([]);
+      expect(readdirSync(outside), path).toEqual([]);
+    }
+  });
+
+  it("P5-M3-12: a report-path that is a symlinked file pointing outside is refused, whether or not its target exists", async () => {
+    const outside = mkdtempSync(join(realpathSync(tmpdir()), "provenance-outside-"));
+    writeFileSync(join(outside, "existing.json"), "{}");
+    symlinkSync(join(outside, "existing.json"), join(workspace, "existing.json"));
+    symlinkSync(join(outside, "missing.json"), join(workspace, "dangling.json"));
+
+    for (const path of ["existing.json", "dangling.json"]) {
+      serveNoConfig();
+      servePr({ ai: true });
+      const { deps, rec } = setup({ reportPath: path });
+      await run(deps);
+      expect(rec.failed, path).toEqual([
+        `report-path must be a file inside the workspace (got '${path}')`,
+      ]);
+      expect(rec.uploads, path).toEqual([]);
+    }
+    expect(readdirSync(outside).sort()).toEqual(["existing.json"]);
+    expect(readFileSync(join(outside, "existing.json"), "utf8")).toBe("{}");
+  });
+
+  it("P5-M3-13: a new report-path in a normal subfolder, existing or not, is written and uploaded", async () => {
+    mkdirSync(join(workspace, "reports"));
+    for (const path of ["reports/report.json", "new/a/report.json"]) {
+      serveNoConfig();
+      servePr({ ai: true });
+      const { deps, rec } = setup({ reportPath: path });
+      await run(deps);
+      expect(rec.failed, path).toEqual([]);
+      expect(existsSync(join(workspace, path)), path).toBe(true);
+      expect(rec.uploads[0]!.files, path).toEqual([
+        join(realpathSync(workspace), path),
+      ]);
+    }
   });
 });
